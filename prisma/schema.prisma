@@ -1,0 +1,28 @@
+// Schema Prisma de CampusPret relation un a plusieurs entre Equipement et Emprunt
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Equipement {
+  id             Int       @id @default(autoincrement())
+  nom            String
+  categorie      String
+  description    String?
+  quantiteTotale Int
+  emprunts       Emprunt[]
+}
+
+model Emprunt {
+  id               Int        @id @default(autoincrement())
+  nomEtudiant      String
+  courrielEtudiant String
+  dateEmprunt      DateTime   @default(now())
+  dateRetour       DateTime?
+  equipementId     Int
+  equipement       Equipement @relation(fields: [equipementId], references: [id])
+}

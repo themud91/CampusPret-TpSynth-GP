@@ -1,36 +1,92 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CampusPret
 
-## Getting Started
+Application web de gestion de prets de materiel informatique pour un cegep.
+Projet de synthese du cours 420-VA9-LP Programmation avancee, session 2026.
+Auteur Guillermo Perez.
 
-First, run the development server:
+## Application en ligne
+
+https://campuspret-gp.vercel.app
+
+## Technologies
+
+- Next.js 16 (App Router) et React 19 avec TypeScript
+- Tailwind CSS 4
+- Prisma 7 avec PostgreSQL heberge sur Supabase
+- Git et GitHub, deploiement sur Vercel
+
+## Pages
+
+- `/` catalogue du materiel avec disponibilite
+- `/equipements` ajout, modification et suppression des equipements
+- `/emprunts` creation des prets, historique et retours
+- `/a-propos` developpeur et technologies
+
+## Prerequis
+
+- Node.js 20 ou plus
+- Une base PostgreSQL (Supabase ou locale)
+
+## Installation
+
+```bash
+git clone https://github.com/themud91/CampusPret-TpSynth-GP.git
+cd CampusPret-TpSynth-GP
+npm install
+```
+
+## Variables d'environnement
+
+Creer un fichier `.env` a la racine avec une seule variable.
+
+```
+DATABASE_URL="postgresql://utilisateur:motdepasse@hote:5432/base"
+```
+
+Le fichier `.env` est ignore par Git. Sur Vercel, la meme variable est
+declaree dans Settings, Environment Variables.
+
+## Base de donnees
+
+Toutes les commandes Prisma utilisent le fichier `prisma7.config.ts`.
+
+```bash
+npx prisma generate --config prisma7.config.ts
+npx prisma migrate deploy --config prisma7.config.ts
+```
+
+Avec Prisma 7, `migrate dev` ne genere pas le client, il faut donc
+lancer `generate` apres un clonage.
+
+## Lancement
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Ouvrir http://localhost:3000. Pour la production, `npm run build`
+execute `prisma generate` puis `next build`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Modele de donnees
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Equipement  id, nom, categorie, description (optionnelle), quantiteTotale
+- Emprunt  id, nomEtudiant, courrielEtudiant, dateEmprunt, dateRetour (nullable), equipementId
+- Relation un equipement pour plusieurs emprunts, cle etrangere equipementId
 
-## Learn More
+## Regles de gestion
 
-To learn more about Next.js, take a look at the following resources:
+- RG-01 quantiteTotale est un entier superieur ou egal a 1
+- RG-02 disponibilite egale quantiteTotale moins les prets actifs
+- RG-03 aucun pret si la disponibilite est 0
+- RG-04 un pret concerne une unite, nom et courriel obligatoires
+- RG-05 un pret deja retourne ne peut pas etre retourne de nouveau
+- RG-06 un equipement ayant un historique de prets ne peut pas etre supprime
+- RG-07 quantiteTotale ne peut pas descendre sous le nombre de prets actifs
+- RG-08 messages d'erreur clairs, l'application ne plante pas
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Architecture
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Les pages sont des Server Components qui lisent la base avec Prisma.
+Les modifications passent par des Server Actions dans
+`app/equipements/actions.ts` et `app/emprunts/actions.ts`.
+Les composants reutilisables se trouvent dans `components/`.
